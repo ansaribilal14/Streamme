@@ -59,7 +59,7 @@ export async function searchSubtitles(
         signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json() as { data?: Array<{ attributes?: { url?: string } }> };
         for (const item of (data.data || []).slice(0, 5)) {
           results.push({
             url: item.attributes?.url || '',
@@ -85,7 +85,7 @@ export async function searchSubtitles(
       url.searchParams.set('language', language);
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json() as { subtitles?: Array<{ url?: string }> };
         for (const item of (data.subtitles || []).slice(0, 5)) {
           results.push({
             url: item.url || '',

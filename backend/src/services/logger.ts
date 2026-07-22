@@ -21,12 +21,6 @@ export const logger = pino({
 const LOG_BUFFER_SIZE = 500;
 const logBuffer: { time: string; level: string; msg: string; data?: unknown }[] = [];
 
-const originalChild = logger.child.bind(logger);
-logger.child = (bindings) => {
-  const child = originalChild(bindings);
-  return child;
-};
-
 export function pushLogBuffer(level: string, msg: string, data?: unknown) {
   logBuffer.push({
     time: new Date().toISOString(),

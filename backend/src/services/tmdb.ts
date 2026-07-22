@@ -30,6 +30,7 @@ export interface TmdbSearchResult {
   release_date?: string;
   first_air_date?: string;
   poster_path?: string;
+  backdrop_path?: string;
   vote_average?: number;
   overview?: string;
   genre_ids?: number[];

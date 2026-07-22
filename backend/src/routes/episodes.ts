@@ -32,7 +32,7 @@ export async function episodesRoutes(app: FastifyInstance) {
               const url = `https://api.themoviedb.org/3/tv/${tmdbId}/season/${season}?api_key=${apiKey}`;
               const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
               if (res.ok) {
-                const data = await res.json();
+                const data = await res.json() as { episodes?: any[] };
                 episodes = (data.episodes || []).map((e: any) => ({
                   number: e.episode_number,
                   title: e.name || `Episode ${e.episode_number}`,
