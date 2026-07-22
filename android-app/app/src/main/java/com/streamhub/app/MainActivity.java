@@ -258,7 +258,32 @@ public class MainActivity extends AppCompatActivity {
             webView.goBack();
             return true;
         }
+        // Menu button (old Android) opens Settings
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        menu.add(0, 1, 0, "Server Settings").setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(0, 2, 1, "Reload").setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == 1) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        if (item.getItemId() == 2) {
+            loadUrl();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override

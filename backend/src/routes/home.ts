@@ -1,18 +1,37 @@
 // src/routes/home.ts
 // Home page data - aggregates trending, continue watching, favorites, recently added
+//
+// All external calls (TMDB) are wrapped in try/catch so the endpoint
+// never returns 500 just because TMDB is unreachable. If TMDB fails,
+// the home feed falls back to history + favorites only.
 import type { FastifyInstance } from 'fastify';
-import { getTrending, posterUrl, backdropUrl } from '../services/tmdb.js';
+import { getTrending, posterUrl, backdropUrl, TmdbSearchResult } from '../services/tmdb.js';
 import { getHistory } from '../db/history.js';
 import { getFavorites } from '../db/favorites.js';
+import { logger, pushLogBuffer } from '../services/logger.js';
 
 export async function homeRoutes(app: FastifyInstance) {
   app.get('/home', async () => {
-    const [trendingMovies, trendingShows, history, favorites] = await Promise.all([
+    // Each TMDB call is wrapped in allSettled so one failure doesn't kill the whole feed.
+    const [trendingMoviesR, trendingShowsR, historyR, favoritesR] = await Promise.allSettled([
       getTrending('movie', 'week'),
       getTrending('tv', 'week'),
       Promise.resolve(getHistory(20)),
       Promise.resolve(getFavorites('recent')),
     ]);
+
+    const trendingMovies: TmdbSearchResult[] = trendingMoviesR.status === 'fulfilled' ? trendingMoviesR.value : [];
+    const trendingShows: TmdbSearchResult[] = trendingShowsR.status === 'fulfilled' ? trendingShowsR.value : [];
+    const history = historyR.status === 'fulfilled' ? historyR.value : [];
+    const favorites = favoritesR.status === 'fulfilled' ? favoritesR.value : [];
+
+    if (trendingMoviesR.status === 'rejected') {
+      logger.warn({ err: trendingMoviesR.reason?.message }, 'TMDB trending movies failed - serving empty feed');
+      pushLogBuffer('warn', `TMDB trending movies failed: ${trendingMoviesR.reason?.message || 'unknown'}`);
+    }
+    if (trendingShowsR.status === 'rejected') {
+      logger.warn({ err: trendingShowsR.reason?.message }, 'TMDB trending shows failed - serving empty feed');
+    }
 
     const heroPool = trendingMovies.slice(0, 5).map((m) => ({
       tmdb_id: String(m.id),

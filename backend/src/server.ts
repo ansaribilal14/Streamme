@@ -26,9 +26,15 @@ app.addHook('onRequest', async (req) => {
   pushLogBuffer('info', `${req.method} ${req.url}`);
 });
 
-app.addHook('onError', async (req, reply, err) => {
+// Global error handler — always return JSON, never HTML
+app.setErrorHandler((err, req, reply) => {
   pushLogBuffer('error', `${req.method} ${req.url} -> ${err.message}`);
   logger.error({ err: err.message, url: req.url }, 'Request error');
+  reply.code(500).send({
+    error: 'Internal server error',
+    code: 500,
+    message: err.message,
+  });
 });
 
 async function start() {
