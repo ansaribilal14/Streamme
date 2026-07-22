@@ -2,7 +2,8 @@
 import Database from 'better-sqlite3';
 import { logger } from '../services/logger.js';
 import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { dirname, join, dirname as pathDirname } from 'path';
+import { mkdirSync, existsSync } from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -20,6 +21,13 @@ export function initDatabase(): Database.Database {
   if (db) return db;
 
   const dbPath = getDbPath();
+  // Ensure the parent directory exists — Coolify named volumes mount at /app/database
+  // but if the path is custom, we must create it ourselves before SQLite tries to open.
+  const dbDir = pathDirname(dbPath);
+  if (!existsSync(dbDir)) {
+    logger.info({ dbDir }, 'Creating database directory');
+    mkdirSync(dbDir, { recursive: true });
+  }
   logger.info({ dbPath }, 'Initializing SQLite database');
 
   db = new Database(dbPath);

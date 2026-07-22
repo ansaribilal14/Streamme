@@ -1,36 +1,57 @@
-version: "3.9"
-
 # ─────────────────────────────────────────────────────────────────────────────
-# StreamHub — Production Docker Compose
+# StreamHub — Coolify-native Docker Compose
 #
-# Only nginx (ports 80/443) is exposed publicly.
-# Frontend, backend, and cs3-bridge communicate over the internal Docker network.
+# This file is designed to work with Coolify out of the box:
+#   • No nginx service — Coolify's Traefik handles routing + HTTPS
+#   • Named volumes (not bind mounts) — survives container recreations
+#   • Healthchecks on every service — Coolify knows when each is ready
+#   • Only the frontend port is exposed — Coolify routes traffic to it
+#   • Frontend proxies /api/* to the backend via Next.js rewrites
+#     (no CORS, no nginx, just internal Docker networking)
+#
+# Coolify setup:
+#   1. New Resource → Docker Compose based
+#   2. Point at this file (or paste the repo URL)
+#   3. Set the domain on the `frontend` service
+#   4. Add env vars (TMDB_API_KEY, etc.) in Coolify's env editor
+#   5. Deploy
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
   frontend:
     build: ./frontend
-    expose:
-      - "3000"
+    container_name: streamhub-frontend
+    ports:
+      - "3000"                      # Coolify detects this and routes Traefik to it
     environment:
-      # Relative URL — Nginx proxies /api/* to the backend container.
-      # The browser only ever talks to Nginx, never to backend directly.
+      # Next.js server-side proxy target — internal Docker hostname
+      - BACKEND_URL=http://backend:4000
+      # Browser-facing URL (relative, same origin — no CORS)
       - NEXT_PUBLIC_API_URL=/api
       - NODE_ENV=production
       - PORT=3000
       - HOSTNAME=0.0.0.0
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - streamhub-net
 
   backend:
     build: ./backend
+    container_name: streamhub-backend
     expose:
-      - "4000"
+      - "4000"                      # Internal only — not publicly reachable
     volumes:
-      - ./database:/app/database
+      # Named volume — survives container rebuilds + image updates
+      - streamhub-db:/app/database
     environment:
       - CS3_BRIDGE_URL=http://cs3bridge:5000
       - TMDB_API_KEY=${TMDB_API_KEY:-}
@@ -43,26 +64,47 @@ services:
       - NODE_ENV=production
       - LOG_LEVEL=info
     depends_on:
-      - cs3bridge
+      cs3bridge:
+        condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - streamhub-net
 
   cs3bridge:
     build: ./cs3-bridge
+    container_name: streamhub-cs3bridge
     expose:
-      - "5000"
+      - "5000"                      # Internal only
     volumes:
-      - ./cs3-bridge/extensions:/app/extensions
+      # Named volume for .cs3 extension files — survives rebuilds
+      - streamhub-extensions:/app/extensions
     environment:
       - PORT=5000
       - HOST=0.0.0.0
       - EXTENSIONS_DIR=/app/extensions
       - NODE_ENV=production
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - streamhub-net
 
 networks:
   streamhub-net:
     driver: bridge
+
+volumes:
+  streamhub-db:
+    driver: local
+  streamhub-extensions:
+    driver: local
