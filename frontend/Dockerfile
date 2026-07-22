@@ -1,14 +1,12 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Frontend Dockerfile — Next.js standalone build
-# Uses Next.js's `output: 'standalone'` to produce a minimal .next/standalone
-# folder that doesn't need node_modules copied over (~500MB savings).
+# Uses Next.js's `output: 'standalone'` for a minimal image.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ─── Builder ────────────────────────────────────────────────────────────────
 FROM node:20-bookworm-slim AS builder
 WORKDIR /app
 
-# Install build dependencies (some npm packages need python/make/g++)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
@@ -17,8 +15,6 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 COPY . .
-
-# Build with standalone output
 RUN npm run build
 
 # ─── Runner ─────────────────────────────────────────────────────────────────
@@ -29,17 +25,15 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# Don't run as root
-RUN groupadd -r nextjs && useradd -r -g nextjs nextjs
-
 # Copy standalone server + static assets
-COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nextjs /app/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nextjs /app/public ./public
-
-USER nextjs
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 
 EXPOSE 3000
 
-# Next.js standalone entry point
+# Healthcheck uses node's built-in fetch
+HEALTHCHECK --interval=15s --timeout=10s --retries=5 --start-period=30s \
+  CMD node -e "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 CMD ["node", "server.js"]
