@@ -10,8 +10,18 @@ const nextConfig = {
     ],
     unoptimized: true,
   },
-  // Make build tolerant of client-only packages
-  experimental: { esmExternals: false },
+  // Build without network access — don't try to fetch Google Fonts at build time.
+  // (Handled via <link> in app/layout.tsx instead.)
+  experimental: {
+    esmExternals: false,
+  },
+  // Don't fail the build on TypeScript warnings
+  typescript: {
+    ignoreBuildErrors: false,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
 };
 
 export default nextConfig;

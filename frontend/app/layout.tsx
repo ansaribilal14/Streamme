@@ -1,11 +1,8 @@
 // frontend/app/layout.tsx
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
 import { Navbar } from '@/components/layout/Navbar';
 import { BottomNav } from '@/components/layout/BottomNav';
-
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'StreamHub — Your Personal Streaming Hub',
@@ -34,8 +31,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.className}>
-      <body className="bg-background text-text-primary min-h-screen">
+    <html lang="en">
+      <head>
+        {/* Load Inter font at runtime in the browser, not at build time.
+            next/font/google does a build-time fetch that fails on restricted
+            networks (e.g. Oracle Cloud VMs without DNS to fonts.googleapis.com). */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="bg-background text-text-primary min-h-screen font-sans">
         <div className="flex flex-col min-h-screen">
           <Navbar />
           <main className="flex-1 pb-24 md:pb-8">{children}</main>
