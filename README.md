@@ -2,6 +2,8 @@
 
 > **Spec source:** [`Stteamhub.md`](./Stteamhub.md) — full implementation-ready spec.
 
+The repository is named `Streamme`; the product is StreamHub.
+
 StreamHub is a personal, self-hosted video streaming Progressive Web App that runs CloudStream-compatible providers behind a clean HTTP API. It is built strictly per the master build document: three services (Next.js PWA + Fastify API gateway + CS3 bridge), SQLite storage, TMDB metadata enrichment, OpenSubtitles/SubDL fallback, PIN-protected admin panel, and Docker Compose orchestration.
 
 ## Quick Start
